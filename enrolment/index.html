@@ -579,7 +579,7 @@ footer { padding: 0 16px 8px; }
   <button class="dc-pill" type="button" id="v-list" aria-current="page">Matches</button>
   <button class="dc-pill" type="button" id="v-map">Embedding map</button>
   <span class="dc-nav-spacer"></span>
-  <label class="sw" title="Show or hide the gallery of enrolled animals"><input type="checkbox" id="galsw"><span class="sw-track"><span class="sw-thumb dc-spring"></span></span><span class="dc-label">gallery <span id="galstate">hidden</span></span></label>
+  <label class="sw" title="Show or hide the gallery of enrolled animals"><input type="checkbox" id="galsw"><span class="sw-track"><span class="sw-thumb dc-spring"></span></span><span class="dc-label dc-gold">gallery <span id="galstate">hidden</span></span></label>
   <span class="dc-chip">labelled <b id="n-lab">0/24</b></span>
   <div class="dc-progress" role="progressbar" aria-label="Tracklets labelled" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0" id="prog"><div id="bar" style="width:0%"></div></div>
   <span class="dc-chip">animals <b id="n-ani">0</b></span>
@@ -593,7 +593,7 @@ footer { padding: 0 16px 8px; }
 </nav>
 <main class="app">
   <section class="col" aria-labelledby="h1">
-    <div class="dc-panel-head" id="h1">1 <span class="dc-panel-title">Camera B tracklets</span></div>
+    <div class="dc-panel-head" id="h1"><span class="dc-label dc-gold">Step 1</span> <span class="dc-panel-title">Camera B tracklets</span></div>
     <div class="scroll">
       <p class="dc-hint" id="msg">These are the 24 tracklets from camera B. Select one to see which enrolled animal it looks like.</p>
       <div id="queue" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -601,11 +601,11 @@ footer { padding: 0 16px 8px; }
     </div>
   </section>
   <section class="col" aria-labelledby="h2">
-    <div class="dc-panel-head" id="h2">2 <span class="dc-panel-title" id="h2t">Who is this?</span></div>
+    <div class="dc-panel-head" id="h2"><span class="dc-label dc-gold">Step 2</span> <span class="dc-panel-title" id="h2t">Who is this?</span></div>
     <div class="scroll" id="ask"></div>
   </section>
   <section class="col" aria-labelledby="h3" id="col3">
-    <div class="dc-panel-head" id="h3">3 <span class="dc-panel-title" id="h3t">Gallery of enrolled animals</span></div>
+    <div class="dc-panel-head" id="h3"><span class="dc-label dc-gold">Step 3</span> <span class="dc-panel-title" id="h3t">Gallery of enrolled animals</span></div>
     <div class="scroll" id="gallery"></div>
   </section>
 </main>
@@ -691,7 +691,7 @@ const DATA = {"files":["A01_f00000.jpg","A01_f00024.jpg","A01_f00048.jpg","A01_f
   }
   function unlabel(t) { st.log = st.log.filter(l => l.t !== t); st.animals.forEach(a => { a.tracklets = a.tracklets.filter(x => x !== t); }); st.animals = st.animals.filter(a => a.tracklets.length); st.sel = t; save(); render(); }
   function enrolForm(ts, labelText) {
-    const f = el("form", "dc-card"), lab = el("label", "dc-label", labelText), row = el("div", "dc-actions inline"), inp = el("input", "dc-input"), b = el("button", "dc-btn dc-pressy dc-press", "Enrol as new");
+    const f = el("form", "dc-card"), lab = el("label", "dc-label dc-gold", labelText), row = el("div", "dc-actions inline"), inp = el("input", "dc-input"), b = el("button", "dc-btn dc-pressy dc-press", "Enrol as new");
     inp.type = "text"; inp.id = "newname"; lab.htmlFor = "newname"; inp.value = nextName(); inp.maxLength = 30; b.type = "submit"; row.appendChild(inp); row.appendChild(b); f.appendChild(lab); f.appendChild(row);
     f.addEventListener("submit", ev => { ev.preventDefault(); const nm = inp.value.trim() || nextName(), ex = st.animals.find(a => a.name.toLowerCase() === nm.toLowerCase()); assign(ts, ex || null, ex ? 0 : nm); });
     return f;
@@ -803,7 +803,7 @@ const DATA = {"files":["A01_f00000.jpg","A01_f00024.jpg","A01_f00048.jpg","A01_f
       if (!unl.length) box.appendChild(el("p", "dc-hint", "Every tracklet is labelled."));
       return;
     }
-    const head = el("div", "inline"); head.appendChild(el("span", "dc-label", sel.length + (sel.length === 1 ? " tracklet selected" : " tracklets selected"))); const cl = btn("dc-btn", "Clear"); cl.addEventListener("click", () => { msel = new Set(); render(); }); head.appendChild(cl); box.appendChild(head);
+    const head = el("div", "inline"); head.appendChild(el("span", "dc-label dc-gold", sel.length + (sel.length === 1 ? " tracklet selected" : " tracklets selected"))); const cl = btn("dc-btn", "Clear"); cl.addEventListener("click", () => { msel = new Set(); render(); }); head.appendChild(cl); box.appendChild(head);
     const figs = el("div", "dc-figs"); sel.forEach(t => figs.appendChild(img(mid(st.dropped[t]), "Tracklet " + t, "dc-fig sm"))); box.appendChild(figs); box.appendChild(el("p", "dc-hint dc-mono", sel.join(" · ")));
     sel.filter(owner).forEach(t => { const o = owner(t), row = el("div", "inline"); row.appendChild(document.createTextNode(t + " is labelled as ")); row.appendChild(named(o, "span", "dc-status dc-done")); const b = btn("dc-btn", "Remove"); b.addEventListener("click", () => unlabel(t)); row.appendChild(b); box.appendChild(row); });
     const todo = sel.filter(t => !owner(t)); if (!todo.length) return;
