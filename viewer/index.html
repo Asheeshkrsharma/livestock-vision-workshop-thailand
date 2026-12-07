@@ -582,7 +582,10 @@ body { display: flex; flex-direction: column; }
     }, true);
     (function watch() { if (handle.has_panicked()) fail(handle.panic_message()); else setTimeout(watch, 1000); })();
     return handle.start(document.getElementById("viewer"));
-  }).then(function () { status.hidden = true; status.style.display = "none"; }).catch(fail);
+  }).then(function () { status.hidden = true; status.style.display = "none";
+    // Open the small test recording straight away, so the viewer never starts empty. Dropped recordings open as before.
+    fetch("00_test.rrd").then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.arrayBuffer(); }).then(function (buf) { var h = window._handle; h.open_channel("test", "00_test.rrd"); h.send_rrd_to_channel("test", new Uint8Array(buf)); h.close_channel("test"); }).catch(function (e) { console.error("Test recording not loaded: " + e); });
+  }).catch(fail);
 })();
 </script>
 </body>
