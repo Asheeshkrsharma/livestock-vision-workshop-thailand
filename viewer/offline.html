@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Livestock Vision Workshop</title>
+<script>(function () { try { var t = localStorage.getItem("dc-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {} })();</script>
 <style>
 /*! dashboard-css v0.1.0 | colour-blind-safe palette by color_palette | fonts: Doves Type, Fira Code (OFL) */
 /* dashboard-css: bundled fonts (fonts/), with their ligatures switched on by the tokens / base styles.
@@ -5512,7 +5513,7 @@ let wasm_bindgen = (function(exports) {
     setPct(100, "starting the viewer");
     return wasm_bindgen({ module_or_path: b });
   }).then(function () {
-    var handle = new wasm_bindgen.WebHandle({ url: [], hideWelcomeScreen: true, enableHistory: false, notebook: false, persist: false, panelStateOverrides: { top: "Hidden", blueprint: "Hidden", selection: "Hidden", time: "Collapsed" } });
+    var handle = new wasm_bindgen.WebHandle({ url: [], hideWelcomeScreen: true, enableHistory: false, notebook: false, persist: false, theme: (document.documentElement.dataset.theme === "light" || document.documentElement.dataset.theme === "dark") ? document.documentElement.dataset.theme : "system", panelStateOverrides: { top: "Hidden", blueprint: "Hidden", selection: "Hidden", time: "Collapsed" } });
     window._handle = handle;
     // Load dropped recordings ourselves, in memory, so it also works when the page is opened straight from a file.
     var seq = 0;

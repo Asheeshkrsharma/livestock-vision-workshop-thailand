@@ -533,6 +533,8 @@ body { display: flex; flex-direction: column; }
 .inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .inline .dc-input { width: 180px; }
 .dc-btn.arm { color: var(--dc-warn); border-color: var(--dc-warn); border-style: dashed; }
+/* the bar wraps onto a second row on a narrow window, so every control (the theme switch included) stays on screen */
+.dc-nav { height: auto; min-height: 44px; flex-wrap: wrap; row-gap: 4px; padding-top: 4px; padding-bottom: 4px; }
 .dc-nav .dc-progress { width: 70px; }
 .dc-nav .dc-chip b { color: var(--dc-text); font-weight: 700; }
 #map { position: relative; flex: 1; min-height: 300px; padding: 0; margin: 0; overflow: hidden; background: var(--dc-bg); touch-action: none; user-select: none; }
