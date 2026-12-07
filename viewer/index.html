@@ -513,10 +513,26 @@ body { display: flex; flex-direction: column; }
 #status .dc-kpi { grid-template-columns: auto auto 1fr; margin: 10px 0 8px; }
 #status .dc-progress { margin-bottom: 12px; }
 #veil { pointer-events: none; }
+/* the row of recordings wraps on a narrow window */
+#recs { height: auto; min-height: 44px; flex-wrap: wrap; row-gap: 4px; padding-top: 4px; padding-bottom: 4px; }
+#recs .dc-nav-brand { text-decoration: none; color: inherit; }
 #veil .dc-dialog { width: auto; }
 </style>
 </head>
 <body class="dc-root">
+<nav class="dc-nav" id="recs" aria-label="Recordings">
+  <a class="dc-nav-brand" href="../">Livestock Vision Workshop</a>
+  <button class="dc-pill" type="button" data-rec="00_test" title="Test" disabled>00 Test</button>
+  <button class="dc-pill" type="button" data-rec="01_detection" title="Detection" disabled>01 Detection</button>
+  <button class="dc-pill" type="button" data-rec="02_detection_fails" title="Detection fails" disabled>02 Detection fails</button>
+  <button class="dc-pill" type="button" data-rec="03_sam3_text" title="SAM 3, text prompt" disabled>03 SAM 3, text prompt</button>
+  <button class="dc-pill" type="button" data-rec="04_sam3_flicker" title="SAM 3 flicker" disabled>04 SAM 3 flicker</button>
+  <button class="dc-pill" type="button" data-rec="05_tracking" title="Tracking" disabled>05 Tracking</button>
+  <button class="dc-pill" type="button" data-rec="06_two_cameras" title="Two cameras" disabled>06 Two cameras</button>
+  <button class="dc-pill" type="button" data-rec="07_reid" title="Re-identification" disabled>07 Re-identification</button>
+  <span class="dc-nav-spacer"></span>
+  <span class="dc-chip" id="recstate" role="status">starting</span>
+</nav>
 <div id="stage">
 <canvas id="viewer"></canvas>
 <div id="status"><div class="dc-card" role="status"><span class="dc-label dc-gold">Livestock Vision Workshop</span><h1 id="st-title">Loading the viewer</h1>
@@ -583,8 +599,24 @@ body { display: flex; flex-direction: column; }
     (function watch() { if (handle.has_panicked()) fail(handle.panic_message()); else setTimeout(watch, 1000); })();
     return handle.start(document.getElementById("viewer"));
   }).then(function () { status.hidden = true; status.style.display = "none";
-    // Open the small test recording straight away, so the viewer never starts empty. Dropped recordings open as before.
-    fetch("00_test.rrd").then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.arrayBuffer(); }).then(function (buf) { var h = window._handle; h.open_channel("test", "00_test.rrd"); h.send_rrd_to_channel("test", new Uint8Array(buf)); h.close_channel("test"); }).catch(function (e) { console.error("Test recording not loaded: " + e); });
+    // Recordings live next to this page. Each button fetches one and opens it; the test recording opens straight away. Dropped files open as before.
+    var pills = document.querySelectorAll("#recs [data-rec]"), state = document.getElementById("recstate"), busy = false, n = 0;
+    function openRec(name) {
+      if (busy) return; busy = true; state.textContent = "loading " + name + " 0%";
+      fetch("recordings/" + name + ".rrd").then(function (r) {
+        if (!r.ok) throw new Error("status " + r.status);
+        var total = +r.headers.get("content-length") || 0, reader = r.body.getReader(), chunks = [], got = 0;
+        return (function pump() { return reader.read().then(function (x) {
+          if (x.done) { var out = new Uint8Array(got), p = 0; chunks.forEach(function (c) { out.set(c, p); p += c.length; }); return out; }
+          chunks.push(x.value); got += x.value.length; state.textContent = "loading " + name + (total ? " " + Math.round(got / total * 100) + "%" : ""); return pump(); }); })();
+      }).then(function (buf) {
+        var h = window._handle, id = "rec-" + (++n); h.open_channel(id, name + ".rrd"); h.send_rrd_to_channel(id, buf); h.close_channel(id);
+        Array.prototype.forEach.call(pills, function (b) { if (b.dataset.rec === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+        state.textContent = "open: " + name;
+      }).catch(function (e) { state.textContent = "could not load " + name; console.error("Recording not loaded: " + e); }).then(function () { busy = false; });
+    }
+    Array.prototype.forEach.call(pills, function (b) { b.disabled = false; b.addEventListener("click", function () { openRec(b.dataset.rec); }); });
+    openRec("00_test");
   }).catch(fail);
 })();
 </script>

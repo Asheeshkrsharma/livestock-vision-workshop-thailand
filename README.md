@@ -8,7 +8,7 @@ Site: https://asheeshkrsharma.github.io/livestock-vision-workshop-thailand/
 |---|---|
 | `index.html` | Landing page with links to both tools |
 | `viewer/offline.html` | The same viewer as one self-contained file (24 MB), test recording included, for offline use |
-| `viewer/index.html` | Recordings viewer (loads the Rerun 0.45.0 engine from app.rerun.io): opens the workshop's `.rrd` recordings, which are not stored in this repository |
+| `viewer/index.html` | Recordings viewer (loads the Rerun 0.45.0 engine from app.rerun.io): opens the workshop recordings in `viewer/recordings/` |
 | `enrolment/index.html` | "Who is this cow?" enrolment activity |
 
 Each page is a single self-contained HTML file: it can be opened from the site, or downloaded and opened offline.
