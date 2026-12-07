@@ -7,7 +7,7 @@ Site: https://asheeshkrsharma.github.io/livestock-vision-workshop-thailand/
 | Path | What it is |
 |---|---|
 | `index.html` | Landing page with links to both tools |
-| `viewer/index.html` | Recordings viewer: seven recordings from two barn cameras |
+| `viewer/index.html` | Recordings viewer: opens the workshop's `.rrd` recordings, which are not stored in this repository |
 | `enrolment/index.html` | "Who is this cow?" enrolment activity |
 
 Each page is a single self-contained HTML file: it can be opened from the site, or downloaded and opened offline.
