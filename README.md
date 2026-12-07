@@ -1,0 +1,15 @@
+# Livestock Vision Workshop (Thailand)
+
+Browser tools for the hands-on workshop on AI and computer vision for precision livestock farming.
+
+Site: https://asheeshkrsharma.github.io/livestock-vision-workshop-thailand/
+
+| Path | What it is |
+|---|---|
+| `index.html` | Landing page with links to both tools |
+| `viewer/index.html` | Recordings viewer: seven recordings from two barn cameras |
+| `enrolment/index.html` | "Who is this cow?" enrolment activity |
+
+Each page is a single self-contained HTML file: it can be opened from the site, or downloaded and opened offline.
+
+Fonts embedded in the pages: Goudy Bookletter 1911 and Fira Code, both under the SIL Open Font License 1.1.
