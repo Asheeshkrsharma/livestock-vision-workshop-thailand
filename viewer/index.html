@@ -533,6 +533,13 @@ body { display: flex; flex-direction: column; }
 #notes .item textarea { grid-column: 2; width: 100%; box-sizing: border-box; min-height: 44px; resize: vertical; font-family: var(--dc-font-sans); }
 #notes .item.done { border-color: var(--dc-accent); }
 #notes .actions { display: flex; align-items: center; gap: 8px; margin: 12px 0 6px; flex-wrap: wrap; }
+#cloudbtn .dc-num { display: inline-block; min-width: 18px; margin-left: 5px; padding: 0 5px; border-radius: 999px; background: var(--dc-gold-bg); color: var(--dc-gold-text); font-weight: 700; text-align: center; }
+#clouddlg { width: min(1000px, 92vw); max-height: 86vh; overflow: auto; }
+#cloudwords { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 6px 22px; padding: 22px 8px 10px; min-height: 180px; }
+#cloudwords span { font-family: var(--dc-font-display); font-variant-ligatures: var(--dc-display-ligatures); line-height: 1.05; color: var(--dc-text); }
+#cloudwords span.top { color: var(--dc-accent-strong); }
+#cloudwords span sup { font-family: var(--dc-font-mono); font-size: 12px; color: var(--dc-text-muted); margin-left: 3px; }
+#cloudwords .empty { font-family: var(--dc-font-body); font-size: 18px; color: var(--dc-text-dim); }
 #notesbtn[aria-pressed="true"] { border-color: var(--dc-accent); color: var(--dc-accent-strong); }
 @media (max-width: 820px) { #work { flex-direction: column; } #notes { width: auto; max-height: 45%; border-left: none; border-top: 1px solid var(--dc-border); } }
 /* masks switch: built from the tokens, in the style of the package's controls */
@@ -564,6 +571,7 @@ body { display: flex; flex-direction: column; }
   <span class="dc-nav-spacer"></span>
   <span class="dc-chip" id="recstate" role="status">starting</span>
   <label class="sw" id="masksw" title="Show or hide the coloured masks. Trails and labels stay."><input type="checkbox" id="masks" checked disabled><span class="sw-track"><span class="sw-thumb dc-spring"></span></span><span class="dc-label dc-gold">masks <span id="maskstate">on</span></span></label>
+  <button class="dc-pill" type="button" id="cloudbtn" aria-haspopup="dialog">Word cloud <span class="dc-num" id="cloudn" aria-label="notes for this step">0</span></button>
   <button class="dc-pill" type="button" id="notesbtn" aria-pressed="true">Checklist</button>
   <button class="dc-iconbtn" type="button" id="theme" aria-label="Switch light / dark"><svg class="dc-theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="dc-theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
 </nav>
@@ -586,6 +594,11 @@ body { display: flex; flex-direction: column; }
 </aside>
 </div>
 <div class="dc-scrim" id="veil" hidden><div class="dc-dialog"><div class="dc-dialog-kicker">Recording</div><h3 class="dc-dialog-title">Drop to open the recording</h3></div></div>
+<div class="dc-scrim" id="cloudscrim" hidden><div class="dc-dialog" id="clouddlg" role="dialog" aria-modal="true" aria-labelledby="cloudtitle">
+  <button class="dc-dialog-close" type="button" id="cloudclose" aria-label="Close">&times;</button>
+  <div class="dc-dialog-kicker">What the room noticed</div><h3 class="dc-dialog-title" id="cloudtitle">Word cloud</h3><div class="dc-dialog-sub" id="cloudsub"></div>
+  <div id="cloudwords"></div>
+</div></div>
 <script src="../config.js"></script>
 <script>var PROMPTS = {"00_test": ["Press play, then drag the time strip. Does the picture move and do the boxes follow the cows?"], "01_detection": ["Pause at 20 s. Count the cows in the far row, behind the rails. How many of them have a box?", "Around 65 s, find the lowest score on screen. What is different about that animal?", "Each box is tilted to fit its cow. Find one that fits badly. Why do you think it does?"], "02_detection_fails": ["Four scenes, six seconds each: night, infrared, a dirty lens, another camera. In which one does the detector miss the most cows?", "Find a box with no cow inside it. What did the detector mistake for a cow?", "What would you have to collect to make the detector work in these scenes?"], "03_sam3_text": ["The same four scenes, now with the text prompt \u201ccow\u201d. Which scene is still the hardest?", "Find two cows that touch. Do they get one mask or two?", "Switch the masks off and on. How closely do the edges follow the animal?"], "04_sam3_flicker": ["Pick one cow at the feeder and follow it from 30 s to 90 s. How many different ids does it get?", "What is the highest id you see by the end? How many cows are really there?", "When does an id change: when the cow moves, or for no visible reason?"], "05_tracking": ["Cows 9 and 10 stand head to head from about 55 s to 160 s. Do they keep their numbers the whole time?", "Follow cow 9 from 170 s to 195 s as it walks behind two others. Where does the tracker lose it?", "Cow 3 leaves the feeder at about 240 s. Does its trail follow it to the far corner?", "Switch the masks off. Pick one cow at the feeder: roughly how long did it eat?"], "06_two_cameras": ["Camera A numbers start with A, camera B with B. Find one cow that you think both cameras can see.", "Cows walk out of camera A on the right at about 10 to 25 s. Do they turn up in camera B?", "If each camera counted on its own, what would the farm get wrong?"], "07_reid": ["Cows seen by both cameras now share one number. Find one and check it by eye: is it the same animal?", "What do you think the computer used to decide two views show the same cow?", "Find two cows that look alike. Would you trust a match between them?"]}, CLOSING = ["One thing that surprised you today.", "Where would this break on a real farm?"], TITLES = {"00_test": "Test", "01_detection": "Detection", "02_detection_fails": "Detection fails", "03_sam3_text": "SAM 3, text prompt", "04_sam3_flicker": "SAM 3 flicker", "05_tracking": "Tracking", "06_two_cameras": "Two cameras", "07_reid": "Re-identification"};</script>
 <script>delete WebAssembly.instantiateStreaming;</script>
@@ -647,7 +660,7 @@ body { display: flex; flex-direction: column; }
     return get(file).then(function (b) { send("look", b); }).catch(function (e) { console.warn("No look file for " + open.name + ": " + e); });
   }
   function mark(name, loading) {
-    if (name && !loading) checklist(name);
+    if (name && !loading) { checklist(name); setTimeout(cloudCount, 0); }
     Array.prototype.forEach.call(tabs, function (t) { var on = t.dataset.rec === name; t.setAttribute("aria-selected", on ? "true" : "false"); if (on && loading) t.setAttribute("aria-busy", "true"); else t.removeAttribute("aria-busy"); });
   }
   function show(o) {   // o: { name, bytes, rec (one of ours), masks }
@@ -710,9 +723,32 @@ body { display: flex; flex-direction: column; }
     Object.keys(notes).forEach(function (r) { Object.keys(notes[r]).forEach(function (i) { var s = notes[r][i], t = s.note.trim(); if (t && t !== s.sent) { rows.push({ session: CFG.session || "workshop", recording: r, prompt: ((r === "closing" ? CLOSING : PROMPTS[r] || [])[i] || "").slice(0, 80), note: t.slice(0, 200) }); slots.push([s, t]); } }); });
     if (!rows.length) return; st.className = "dc-status dc-wait"; st.textContent = "sending";
     fetch(CFG.url + "/rest/v1/notes", { method: "POST", headers: { apikey: CFG.key, Authorization: "Bearer " + CFG.key, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(rows) })
-      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); slots.forEach(function (x) { x[0].sent = x[1]; }); keep(); sendLabel(); })
+      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); slots.forEach(function (x) { x[0].sent = x[1]; }); keep(); sendLabel(); roomLoad(); })
       .catch(function (e) { st.className = "dc-status dc-block"; st.textContent = "not sent, try again"; console.error("Notes not sent: " + e); });
   });
+  // ---- word cloud for the open step: the button shows how many notes the room has sent for it; a click shows the cloud over a blurred viewer
+  var room = [], STOP = "a an and are as at be been but by can did do does for from had has have how i if in into is it its just like me more most my no not of on one or our so some than that the their them then there these they this to too was we were what when where which who why will with would you your very about also all any only over under up out off each both between after before while cow cows animal animals".split(" ");
+  function stepRows() { var r = open && open.rec ? open.name : null; return room.filter(function (x) { return x.recording === r; }); }
+  function cloudCount() { document.getElementById("cloudn").textContent = stepRows().length; }
+  function cloudDraw() {
+    var list = stepRows(), n = {}, host = document.getElementById("cloudwords"); host.innerHTML = "";
+    document.getElementById("cloudtitle").textContent = open && open.rec ? (TITLES[open.name] || open.name) : "No step open"; document.getElementById("cloudsub").textContent = list.length + (list.length === 1 ? " note" : " notes") + " from the room for this step";
+    list.forEach(function (r) { var seen = {}; (r.note || "").toLowerCase().replace(/[^a-z0-9\u0E00-\u0E7F' -]+/g, " ").split(/\s+/).forEach(function (w) { w = w.replace(/^['-]+|['-]+$/g, ""); if (w.length < 3 || STOP.indexOf(w) >= 0 || seen[w]) return; seen[w] = 1; n[w] = (n[w] || 0) + 1; }); });
+    var top = Object.keys(n).map(function (w) { return [w, n[w]]; }).sort(function (a, b) { return b[1] - a[1] || (a[0] < b[0] ? -1 : 1); }).slice(0, 50), max = top.length ? top[0][1] : 1;
+    if (!top.length) { var e = document.createElement("p"); e.className = "empty"; e.textContent = "No notes for this step yet. They appear here as people press Send my notes."; host.appendChild(e); }
+    top.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }).forEach(function (w) { var sp = document.createElement("span"), c = document.createElement("sup"); sp.textContent = w[0]; c.textContent = w[1]; sp.appendChild(c); sp.style.fontSize = Math.round(18 + 62 * Math.sqrt(w[1] / max)) + "px"; if (w[1] === max && max > 1) sp.className = "top"; host.appendChild(sp); });
+  }
+  function roomLoad() {
+    if (!CFG.url || !CFG.key) return;
+    fetch(CFG.url + "/rest/v1/notes?select=recording,note&session=eq." + encodeURIComponent(CFG.session || "workshop") + "&order=id.desc&limit=2000", { headers: { apikey: CFG.key, Authorization: "Bearer " + CFG.key } })
+      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); }).then(function (j) { room = j; cloudCount(); if (!document.getElementById("cloudscrim").hidden) cloudDraw(); }).catch(function (e) { console.warn("Room notes not loaded: " + e); });
+  }
+  function cloudShow(on) { document.getElementById("cloudscrim").hidden = !on; if (on) { cloudDraw(); roomLoad(); document.getElementById("cloudclose").focus(); } else document.getElementById("cloudbtn").focus(); }
+  document.getElementById("cloudbtn").addEventListener("click", function () { cloudShow(true); });
+  document.getElementById("cloudclose").addEventListener("click", function () { cloudShow(false); });
+  document.getElementById("cloudscrim").addEventListener("click", function (ev) { if (ev.target === this) cloudShow(false); });
+  window.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !document.getElementById("cloudscrim").hidden) cloudShow(false); });
+  roomLoad(); setInterval(roomLoad, 8000);
   (function watch() { if (handle && handle.has_panicked()) fail(handle.panic_message()); else setTimeout(watch, 1000); })();
   bytes().then(function (b) {
     setPct(100, "starting the viewer");

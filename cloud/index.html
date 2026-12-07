@@ -537,7 +537,8 @@ aside .dc-card p { margin: 4px 0 0; font-family: var(--dc-font-body); font-size:
 <script src="../config.js"></script>
 <script>
 (function () {
-  var CFG = window.LVW || {}, session = new URLSearchParams(location.search).get("session") || CFG.session || "workshop", step = "all", rows = [];
+  var CFG = window.LVW || {}, session = new URLSearchParams(location.search).get("session") || CFG.session || "workshop", step = new URLSearchParams(location.search).get("step") || "all", rows = [];
+  Array.prototype.forEach.call(document.querySelectorAll("[data-step]"), function (x) { x.setAttribute("aria-selected", x.dataset.step === step ? "true" : "false"); });
   var STOP = "a an and are as at be been but by can did do does for from had has have how i if in into is it its just like me more most my no not of on one or our so some than that the their them then there these they this to too was we were what when where which who why will with would you your very about also all any only over under up out off each both between after before while cow cows animal animals".split(" ");
   function words(list) {
     var n = {}; list.forEach(function (r) { var seen = {}; (r.note || "").toLowerCase().replace(/[^a-z0-9\u0E00-\u0E7F' -]+/g, " ").split(/\s+/).forEach(function (w) { w = w.replace(/^['-]+|['-]+$/g, ""); if (w.length < 3 || STOP.indexOf(w) >= 0 || seen[w]) return; seen[w] = 1; n[w] = (n[w] || 0) + 1; }); });
