@@ -513,25 +513,44 @@ body { display: flex; flex-direction: column; }
 #status .dc-kpi { grid-template-columns: auto auto 1fr; margin: 10px 0 8px; }
 #status .dc-progress { margin-bottom: 12px; }
 #veil { pointer-events: none; }
-/* the row of recordings wraps on a narrow window */
+/* the bar of recordings: wraps on a narrow window; tabs are fully rounded, the open one is filled */
 #recs { height: auto; min-height: 44px; flex-wrap: wrap; row-gap: 4px; padding-top: 4px; padding-bottom: 4px; }
 #recs .dc-nav-brand { text-decoration: none; color: inherit; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tabs .dc-pill { border-radius: 999px; }
+.tabs .dc-pill[aria-selected="true"] { background: var(--dc-accent); border-color: var(--dc-accent); color: var(--dc-paper); font-weight: 700; }
+.tabs .dc-pill[aria-busy="true"] { border-style: dashed; }
+.tabs .dc-pill:disabled { opacity: .5; cursor: default; }
+/* masks switch: built from the tokens, in the style of the package's controls */
+.sw { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.sw input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.sw-track { width: 34px; height: 18px; border-radius: 9px; border: 1px solid var(--dc-border); background: var(--dc-paper-2); display: inline-flex; align-items: center; padding: 1px; box-sizing: border-box; transition: background var(--dc-dur-fast), border-color var(--dc-dur-fast); }
+.sw-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--dc-text-dim); margin-left: 1px; transition: transform var(--dc-dur-spring) var(--dc-ease-pop), background var(--dc-dur-fast); }
+.sw input:checked + .sw-track { background: var(--dc-accent-bg); border-color: var(--dc-accent); }
+.sw input:checked + .sw-track .sw-thumb { transform: translateX(16px); background: var(--dc-accent); }
+.sw input:focus-visible + .sw-track { outline: 2px solid var(--dc-accent); outline-offset: 2px; }
+.sw input:disabled ~ * { opacity: .45; }
+@media (prefers-reduced-motion: reduce) { .sw-thumb, .sw-track { transition: none; } }
 #veil .dc-dialog { width: auto; }
 </style>
 </head>
 <body class="dc-root">
-<nav class="dc-nav" id="recs" aria-label="Recordings">
+<nav class="dc-nav" id="recs">
   <a class="dc-nav-brand" href="../">Livestock Vision Workshop</a>
-  <button class="dc-pill" type="button" data-rec="00_test" title="Test" disabled>00 Test</button>
-  <button class="dc-pill" type="button" data-rec="01_detection" title="Detection" disabled>01 Detection</button>
-  <button class="dc-pill" type="button" data-rec="02_detection_fails" title="Detection fails" disabled>02 Detection fails</button>
-  <button class="dc-pill" type="button" data-rec="03_sam3_text" title="SAM 3, text prompt" disabled>03 SAM 3, text prompt</button>
-  <button class="dc-pill" type="button" data-rec="04_sam3_flicker" title="SAM 3 flicker" disabled>04 SAM 3 flicker</button>
-  <button class="dc-pill" type="button" data-rec="05_tracking" title="Tracking" disabled>05 Tracking</button>
-  <button class="dc-pill" type="button" data-rec="06_two_cameras" title="Two cameras" disabled>06 Two cameras</button>
-  <button class="dc-pill" type="button" data-rec="07_reid" title="Re-identification" disabled>07 Re-identification</button>
+  <span class="tabs" role="tablist" aria-label="Recordings">
+    <button class="dc-pill" type="button" role="tab" aria-selected="false" data-rec="00_test" data-masks="0" disabled>00 Test</button>
+    <button class="dc-pill" type="button" role="tab" aria-selected="false" data-rec="01_detection" data-masks="0" disabled>01 Detection</button>
+    <button class="dc-pill" type="button" role="tab" aria-selected="false" data-rec="02_detection_fails" data-masks="0" disabled>02 Detection fails</button>
+    <button class="dc-pill" type="button" role="tab" aria-selected="false" data-rec="03_sam3_text" data-masks="1" disabled>03 SAM 3, text prompt</button>
+    <button class="dc-pill" type="button" role="tab" aria-selected="false" data-rec="04_sam3_flicker" data-masks="1" disabled>04 SAM 3 flicker</button>
+    <button class="dc-pill" type="button" role="tab" aria-selected="false" data-rec="05_tracking" data-masks="1" disabled>05 Tracking</button>
+    <button class="dc-pill" type="button" role="tab" aria-selected="false" data-rec="06_two_cameras" data-masks="1" disabled>06 Two cameras</button>
+    <button class="dc-pill" type="button" role="tab" aria-selected="false" data-rec="07_reid" data-masks="1" disabled>07 Re-identification</button>
+  </span>
   <span class="dc-nav-spacer"></span>
   <span class="dc-chip" id="recstate" role="status">starting</span>
+  <label class="sw" id="masksw" title="Show or hide the coloured masks. Trails and labels stay."><input type="checkbox" id="masks" checked disabled><span class="sw-track"><span class="sw-thumb dc-spring"></span></span><span class="dc-label dc-gold">masks <span id="maskstate">on</span></span></label>
+  <button class="dc-iconbtn" type="button" id="theme" aria-label="Switch light / dark"><svg class="dc-theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="dc-theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
 </nav>
 <div id="stage">
 <canvas id="viewer"></canvas>
@@ -572,50 +591,71 @@ body { display: flex; flex-direction: column; }
     if (n !== FULL) throw new Error("incomplete download");
     return out;
   }
+  // One Rerun instance for the whole visit. A tab unloads what is open and loads its recording into the same instance.
+  // Only the theme switch restarts Rerun, because its theme can only be set when it starts.
+  var handle = null, open = null, busy = false, seq = 0, veil = document.getElementById("veil"), depth = 0;
+  var tabs = document.querySelectorAll(".tabs [data-rec]"), state = document.getElementById("recstate"), masks = document.getElementById("masks"), maskstate = document.getElementById("maskstate");
+  function theme() { var t = document.documentElement.dataset.theme; return (t === "light" || t === "dark") ? t : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); }
+  function boot() {
+    var old = document.getElementById("viewer"), canvas = document.createElement("canvas"); canvas.id = "viewer"; old.parentNode.replaceChild(canvas, old);
+    handle = new wasm_bindgen.WebHandle({ url: [], hideWelcomeScreen: true, enableHistory: false, notebook: false, persist: false, theme: theme(), panelStateOverrides: { top: "Hidden", blueprint: "Hidden", selection: "Hidden", time: "Collapsed" } });
+    window._handle = handle; return handle.start(canvas);
+  }
+  function send(name, bytes) { var id = "ch-" + (++seq); handle.open_channel(id, name); handle.send_rrd_to_channel(id, bytes); handle.close_channel(id); }
+  function unload() { return handle.viewer_control(new Uint8Array([10, 2, 16, 1])).catch(function () {}); }   // Rerun's "close all recordings"
+  function get(url, onpct) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error("status " + r.status);
+      var total = +r.headers.get("content-length") || 0, reader = r.body.getReader(), chunks = [], got = 0;
+      return (function pump() { return reader.read().then(function (x) {
+        if (x.done) { var out = new Uint8Array(got), p = 0; chunks.forEach(function (c) { out.set(c, p); p += c.length; }); return out; }
+        chunks.push(x.value); got += x.value.length; if (onpct && total) onpct(Math.round(got / total * 100)); return pump(); }); })();
+    });
+  }
+  // The look is a small blueprint file next to the recording: light or dark labels, masks shown or left out.
+  function look() {
+    if (!open || !open.rec) return Promise.resolve();
+    var file = "recordings/" + open.name + "." + theme() + ((open.masks && !masks.checked) ? ".nomasks" : "") + ".rbl";
+    return get(file).then(function (b) { send("look", b); }).catch(function (e) { console.warn("No look file for " + open.name + ": " + e); });
+  }
+  function mark(name, loading) {
+    Array.prototype.forEach.call(tabs, function (t) { var on = t.dataset.rec === name; t.setAttribute("aria-selected", on ? "true" : "false"); if (on && loading) t.setAttribute("aria-busy", "true"); else t.removeAttribute("aria-busy"); });
+  }
+  function show(o) {   // o: { name, bytes, rec (one of ours), masks }
+    return unload().then(function () { send(o.name + ".rrd", o.bytes); open = o; masks.disabled = !(o.rec && o.masks); maskstate.textContent = masks.disabled ? "none" : (masks.checked ? "on" : "off"); return look(); });
+  }
+  function openRec(name) {
+    if (busy) return; busy = true; var tab = document.querySelector('.tabs [data-rec="' + name + '"]'); mark(name, true); state.textContent = "loading 0%";
+    get("recordings/" + name + ".rrd", function (p) { state.textContent = "loading " + p + "%"; }).then(function (bytes) {
+      return show({ name: name, bytes: bytes, rec: true, masks: tab.dataset.masks === "1" });
+    }).then(function () { mark(name, false); state.textContent = "open: " + name; })
+      .catch(function (e) { mark(open && open.rec ? open.name : "", false); state.textContent = "could not load " + name; console.error("Recording not loaded: " + e); })
+      .then(function () { busy = false; });
+  }
+  function stop(ev) { ev.preventDefault(); ev.stopImmediatePropagation(); }
+  window.addEventListener("dragenter", function (ev) { stop(ev); depth++; veil.hidden = false; }, true);
+  window.addEventListener("dragleave", function (ev) { stop(ev); if (--depth <= 0) { depth = 0; veil.hidden = true; } }, true);
+  window.addEventListener("dragover", stop, true);
+  window.addEventListener("drop", function (ev) {
+    stop(ev); depth = 0; veil.hidden = true; var file = ((ev.dataTransfer && ev.dataTransfer.files) || [])[0]; if (!file || !handle) return;
+    file.arrayBuffer().then(function (buf) { return show({ name: file.name.replace(/\.rrd$/, ""), bytes: new Uint8Array(buf), rec: false, masks: false }); })
+      .then(function () { mark("", false); state.textContent = "open: " + file.name; }).catch(function (e) { console.error("Could not read " + file.name + ": " + e); });
+  }, true);
+  masks.addEventListener("change", function () { maskstate.textContent = masks.checked ? "on" : "off"; look(); });
+  document.getElementById("theme").addEventListener("click", function () {
+    if (busy || !handle) return; busy = true;
+    document.documentElement.dataset.theme = theme() === "dark" ? "light" : "dark"; try { localStorage.setItem("dc-theme", document.documentElement.dataset.theme); } catch (e) {}
+    var keep = open; state.textContent = "switching theme";
+    try { handle.destroy(); } catch (e) {}
+    boot().then(function () { if (keep) return show(keep); }).then(function () { state.textContent = keep ? "open: " + keep.name : "ready"; }).catch(fail).then(function () { busy = false; });
+  });
+  (function watch() { if (handle && handle.has_panicked()) fail(handle.panic_message()); else setTimeout(watch, 1000); })();
   bytes().then(function (b) {
     setPct(100, "starting the viewer");
     return wasm_bindgen({ module_or_path: b });
-  }).then(function () {
-    var handle = new wasm_bindgen.WebHandle({ url: [], hideWelcomeScreen: true, enableHistory: false, notebook: false, persist: false, theme: (document.documentElement.dataset.theme === "light" || document.documentElement.dataset.theme === "dark") ? document.documentElement.dataset.theme : "system", panelStateOverrides: { top: "Hidden", blueprint: "Hidden", selection: "Hidden", time: "Collapsed" } });
-    window._handle = handle;
-    // Load dropped recordings ourselves, in memory, so it also works when the page is opened straight from a file.
-    var seq = 0;
-    var veil = document.getElementById("veil"), depth = 0;
-    function stop(ev) { ev.preventDefault(); ev.stopImmediatePropagation(); }
-    window.addEventListener("dragenter", function (ev) { stop(ev); depth++; veil.hidden = false; }, true);
-    window.addEventListener("dragleave", function (ev) { stop(ev); if (--depth <= 0) { depth = 0; veil.hidden = true; } }, true);
-    window.addEventListener("dragover", stop, true);
-    window.addEventListener("drop", function (ev) {
-      stop(ev); depth = 0; veil.hidden = true;
-      Array.prototype.forEach.call((ev.dataTransfer && ev.dataTransfer.files) || [], function (file) {
-        file.arrayBuffer().then(function (buf) {
-          var id = "drop-" + (++seq);
-          handle.open_channel(id, file.name);
-          handle.send_rrd_to_channel(id, new Uint8Array(buf));
-          handle.close_channel(id);
-        }).catch(function (e) { console.error("Could not read " + file.name + ": " + e); });
-      });
-    }, true);
-    (function watch() { if (handle.has_panicked()) fail(handle.panic_message()); else setTimeout(watch, 1000); })();
-    return handle.start(document.getElementById("viewer"));
-  }).then(function () { status.hidden = true; status.style.display = "none";
-    // Recordings live next to this page. Each button fetches one and opens it; the test recording opens straight away. Dropped files open as before.
-    var pills = document.querySelectorAll("#recs [data-rec]"), state = document.getElementById("recstate"), busy = false, n = 0;
-    function openRec(name) {
-      if (busy) return; busy = true; state.textContent = "loading " + name + " 0%";
-      fetch("recordings/" + name + ".rrd").then(function (r) {
-        if (!r.ok) throw new Error("status " + r.status);
-        var total = +r.headers.get("content-length") || 0, reader = r.body.getReader(), chunks = [], got = 0;
-        return (function pump() { return reader.read().then(function (x) {
-          if (x.done) { var out = new Uint8Array(got), p = 0; chunks.forEach(function (c) { out.set(c, p); p += c.length; }); return out; }
-          chunks.push(x.value); got += x.value.length; state.textContent = "loading " + name + (total ? " " + Math.round(got / total * 100) + "%" : ""); return pump(); }); })();
-      }).then(function (buf) {
-        var h = window._handle, id = "rec-" + (++n); h.open_channel(id, name + ".rrd"); h.send_rrd_to_channel(id, buf); h.close_channel(id);
-        Array.prototype.forEach.call(pills, function (b) { if (b.dataset.rec === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-        state.textContent = "open: " + name;
-      }).catch(function (e) { state.textContent = "could not load " + name; console.error("Recording not loaded: " + e); }).then(function () { busy = false; });
-    }
-    Array.prototype.forEach.call(pills, function (b) { b.disabled = false; b.addEventListener("click", function () { openRec(b.dataset.rec); }); });
+  }).then(boot).then(function () {
+    status.hidden = true; status.style.display = "none";
+    Array.prototype.forEach.call(tabs, function (t) { t.disabled = false; t.addEventListener("click", function () { if (!open || open.name !== t.dataset.rec || !open.rec) openRec(t.dataset.rec); }); });
     openRec("00_test");
   }).catch(fail);
 })();
