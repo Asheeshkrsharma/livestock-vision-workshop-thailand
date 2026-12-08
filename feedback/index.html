@@ -533,9 +533,10 @@ textarea:focus-visible { outline: 2px solid var(--dc-accent); outline-offset: 2p
   <span class="dc-label dc-gold">Feedback</span>
   <h1>How was the workshop?</h1>
   <p class="lead">What worked, what did not, and what should we change next time? A sentence is enough. It is anonymous: we store only your words.</p>
+  <p class="lead" lang="th" style="margin-top:-10px">ยินดีรับความคิดเห็นเป็นภาษาไทยเช่นกัน <span lang="en">(Feedback in Thai is welcome too.)</span></p>
   <form id="form">
     <label class="dc-label" for="text" style="display:block; margin:0 0 8px">Your feedback</label>
-    <textarea id="text" maxlength="1000" placeholder="Type here…" required></textarea>
+    <textarea id="text" maxlength="1000" placeholder="Type here… / พิมพ์ที่นี่…" required></textarea>
     <div class="row"><button class="dc-btn dc-btn-primary" type="submit" id="send">Send feedback</button><span class="left" id="left">1000 characters left</span></div>
     <p class="msg" id="msg" role="status"></p>
   </form>
