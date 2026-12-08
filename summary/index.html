@@ -516,6 +516,9 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gr
 .words sup, .steps sup { font-family: var(--dc-font-mono); font-size: 11px; color: var(--dc-text-faint); margin-left: 2px; }
 .answers { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 0; list-style: none; }
 .answers li { font-family: var(--dc-font-body); font-size: 17px; line-height: 1.35; color: var(--dc-text-dim); padding: 6px 0; border-top: 1px solid var(--dc-border); }
+.short { font-family: var(--dc-font-body); font-size: 18px; line-height: 1.4; color: var(--dc-text); background: var(--dc-gold-bg); border-radius: var(--dc-radius); padding: 10px 12px; margin: 0 0 10px; }
+.short .dc-label { display: block; margin-bottom: 4px; }
+main.focus .q.on .short { font-size: 26px; }
 .empty { font-family: var(--dc-font-body); color: var(--dc-text-faint); font-size: 16px; margin: 0; }
 main.focus .q { display: none; }
 main.focus .q.on { display: flex; grid-column: 1 / -1; grid-row: 1 / 3; }
@@ -541,7 +544,7 @@ main.focus .q.on .words { font-size: 1.5em; }
 <script>
 (function () {
   var QUESTIONS = ["If you could follow every animal all day, what is the first thing you would want to know?", "Which part of your daily routine would this change, and which part would it never replace?", "What would make you trust an alert from a system like this, or stop trusting it?", "On your farm, where would the cameras go, and where would the animals cross between them?"], STEPS = [["01_detection", "1 Detection"], ["02_detection_fails", "2 Detection fails"], ["03_sam3_text", "3 SAM 3"], ["04_sam3_flicker", "4 Flicker"], ["05_tracking", "5 Tracking"], ["06_two_cameras", "6 Two cameras"], ["07_reid", "7 Re-ID"]];
-  var CFG = window.LVW || {}, session = new URLSearchParams(location.search).get("session") || CFG.session || "workshop", rows = [], main = document.getElementById("main"), focus = -1;
+  var CFG = window.LVW || {}, session = new URLSearchParams(location.search).get("session") || CFG.session || "workshop", rows = [], brief = null, main = document.getElementById("main"), focus = -1;
   var STOP = "a an and are as at be been but by can did do does for from had has have how i if in into is it its just like me more most my no not of on one or our so some than that the their them then there these they this to too was we were what when where which who why will with would you your very about also all any only over under up out off each both between after before while cow cows animal animals".split(" ");
   // the most used words of a list of notes, each note counted once per word
   function words(list, most) {
@@ -560,6 +563,7 @@ main.focus .q.on .words { font-size: 1.5em; }
       head.appendChild(el("span", "dc-label dc-gold", "Question " + (i + 1))); head.appendChild(el("span", "n", list.length + (list.length === 1 ? " answer" : " answers")));
       card.appendChild(head); card.appendChild(el("h2", "", q));
       top.forEach(function (t) { var s = el("span", t[1] === max && max > 1 ? "top" : "", t[0]); s.style.fontSize = Math.round(15 + 13 * Math.sqrt(t[1] / max)) + "px"; s.appendChild(el("sup", "", t[1])); w.appendChild(s); });
+      if (brief && brief.questions && brief.questions[i]) { var sh = el("p", "short"); sh.appendChild(el("span", "dc-label dc-gold", "In short")); sh.appendChild(document.createTextNode(brief.questions[i])); card.appendChild(sh); }
       if (top.length) card.appendChild(w);
       if (!list.length) card.appendChild(el("p", "empty", "No answers yet. Write yours in the checklist, under For the discussion, and press Send my notes."));
       list.forEach(function (r) { ul.appendChild(el("li", "", r.note)); }); card.appendChild(ul);
@@ -583,7 +587,9 @@ main.focus .q.on .words { font-size: 1.5em; }
       .catch(function (e) { document.getElementById("count").textContent = "could not load"; console.error("Notes not loaded: " + e); });
   }
   document.getElementById("theme").addEventListener("click", function () { var r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; r.dataset.theme = dark ? "light" : "dark"; try { localStorage.setItem("dc-theme", r.dataset.theme); } catch (e) {} });
-  draw(); load(); setInterval(load, 5000);
+  // summary.json, written on request from all the notes: {session, questions: [four short paragraphs]}
+  function loadBrief() { fetch("summary.json?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.session !== session) j = null; if (JSON.stringify(j) !== JSON.stringify(brief)) { brief = j; draw(); } }).catch(function () {}); }
+  draw(); load(); loadBrief(); setInterval(load, 5000); setInterval(loadBrief, 20000);
 })();
 </script>
 </body>
