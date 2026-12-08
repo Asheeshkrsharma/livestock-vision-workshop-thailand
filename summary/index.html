@@ -544,7 +544,7 @@ main.focus .q.on .words { font-size: 1.5em; }
 <script>
 (function () {
   var QUESTIONS = ["If you could follow every animal all day, what is the first thing you would want to know?", "Which part of your daily routine would this change, and which part would it never replace?", "What would make you trust an alert from a system like this, or stop trusting it?", "On your farm, where would the cameras go, and where would the animals cross between them?"], STEPS = [["01_detection", "1 Detection"], ["02_detection_fails", "2 Detection fails"], ["03_sam3_text", "3 SAM 3"], ["04_sam3_flicker", "4 Flicker"], ["05_tracking", "5 Tracking"], ["06_two_cameras", "6 Two cameras"], ["07_reid", "7 Re-ID"]];
-  var CFG = window.LVW || {}, session = new URLSearchParams(location.search).get("session") || CFG.session || "workshop", rows = [], brief = null, main = document.getElementById("main"), focus = -1;
+  var CFG = window.LVW || {}, session = new URLSearchParams(location.search).get("session") || CFG.session || "workshop", rows = [], lastId = 0, busy = false, brief = null, main = document.getElementById("main"), focus = -1;
   var STOP = "a an and are as at be been but by can did do does for from had has have how i if in into is it its just like me more most my no not of on one or our so some than that the their them then there these they this to too was we were what when where which who why will with would you your very about also all any only over under up out off each both between after before while cow cows animal animals".split(" ");
   // the most used words of a list of notes, each note counted once per word
   function words(list, most) {
@@ -582,9 +582,10 @@ main.focus .q.on .words { font-size: 1.5em; }
   }
   function load() {
     if (!CFG.url || !CFG.key) { document.getElementById("count").textContent = "not set up"; draw(); return; }
-    fetch(CFG.url + "/rest/v1/notes?select=recording,prompt,note&session=eq." + encodeURIComponent(session) + "&order=id.desc&limit=2000", { headers: { apikey: CFG.key, Authorization: "Bearer " + CFG.key } })
-      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); }).then(function (j) { if (JSON.stringify(j) !== JSON.stringify(rows)) { rows = j; draw(); } })
-      .catch(function (e) { document.getElementById("count").textContent = "could not load"; console.error("Notes not loaded: " + e); });
+    if (busy) return; busy = true;   // only notes newer than the last one seen are fetched
+    fetch(CFG.url + "/rest/v1/notes?select=id,recording,prompt,note&session=eq." + encodeURIComponent(session) + "&id=gt." + lastId + "&order=id.asc&limit=2000", { headers: { apikey: CFG.key, Authorization: "Bearer " + CFG.key } })
+      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); }).then(function (j) { busy = false; if (!j.length) return; j.forEach(function (x) { rows.unshift(x); lastId = x.id; }); draw(); })
+      .catch(function (e) { busy = false; document.getElementById("count").textContent = "could not load"; console.error("Notes not loaded: " + e); });
   }
   document.getElementById("theme").addEventListener("click", function () { var r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; r.dataset.theme = dark ? "light" : "dark"; try { localStorage.setItem("dc-theme", r.dataset.theme); } catch (e) {} });
   // The written summary. First choice: rows in the notes table under session "<session>-summary", recording "summary",
@@ -600,7 +601,7 @@ main.focus .q.on .words { font-size: 1.5em; }
       }).catch(function () {});
   }
   fetch("summary.json?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { fromFile = j && j.session === session ? j : null; setBrief(); }).catch(function () {});
-  draw(); load(); loadBrief(); setInterval(load, 5000); setInterval(loadBrief, 5000);
+  draw(); load(); loadBrief(); setInterval(load, 3000); setInterval(loadBrief, 3000); document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
 })();
 </script>
 </body>

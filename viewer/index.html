@@ -737,7 +737,7 @@ window.__engine = new Promise(function (resolve) {
       .catch(function (e) { st.className = "dc-status dc-block"; st.textContent = "not sent, try again"; console.error("Notes not sent: " + e); });
   });
   // ---- word cloud for the open step: the button shows how many notes the room has sent for it; a click shows the cloud over a blurred viewer
-  var room = [], STOP = "a an and are as at be been but by can did do does for from had has have how i if in into is it its just like me more most my no not of on one or our so some than that the their them then there these they this to too was we were what when where which who why will with would you your very about also all any only over under up out off each both between after before while cow cows animal animals".split(" ");
+  var room = [], lastId = 0, busy = false, STOP = "a an and are as at be been but by can did do does for from had has have how i if in into is it its just like me more most my no not of on one or our so some than that the their them then there these they this to too was we were what when where which who why will with would you your very about also all any only over under up out off each both between after before while cow cows animal animals".split(" ");
   function stepRows() { var r = open && open.rec ? open.name : null; return room.filter(function (x) { return x.recording === r; }); }
   function cloudCount() { document.getElementById("cloudn").textContent = stepRows().length; }
   function cloudDraw() {
@@ -749,16 +749,17 @@ window.__engine = new Promise(function (resolve) {
     top.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }).forEach(function (w) { var sp = document.createElement("span"), c = document.createElement("sup"); sp.textContent = w[0]; c.textContent = w[1]; sp.appendChild(c); sp.style.fontSize = Math.round(18 + 62 * Math.sqrt(w[1] / max)) + "px"; if (w[1] === max && max > 1) sp.className = "top"; host.appendChild(sp); });
   }
   function roomLoad() {
-    if (!CFG.url || !CFG.key) return;
-    fetch(CFG.url + "/rest/v1/notes?select=recording,note&session=eq." + encodeURIComponent(CFG.session || "workshop") + "&order=id.desc&limit=2000", { headers: { apikey: CFG.key, Authorization: "Bearer " + CFG.key } })
-      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); }).then(function (j) { room = j; cloudCount(); if (!document.getElementById("cloudscrim").hidden) cloudDraw(); }).catch(function (e) { console.warn("Room notes not loaded: " + e); });
+    if (!CFG.url || !CFG.key || busy) return;
+    busy = true;   // only notes newer than the last one seen are fetched, so each check is a few bytes
+    fetch(CFG.url + "/rest/v1/notes?select=id,recording,note&session=eq." + encodeURIComponent(CFG.session || "workshop") + "&id=gt." + lastId + "&order=id.asc&limit=2000", { headers: { apikey: CFG.key, Authorization: "Bearer " + CFG.key } })
+      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); }).then(function (j) { busy = false; if (!j.length) return; j.forEach(function (x) { room.unshift(x); lastId = x.id; }); cloudCount(); if (!document.getElementById("cloudscrim").hidden) cloudDraw(); }).catch(function (e) { busy = false; console.warn("Room notes not loaded: " + e); });
   }
   function cloudShow(on) { document.getElementById("cloudscrim").hidden = !on; if (on) { cloudDraw(); roomLoad(); document.getElementById("cloudclose").focus(); } else document.getElementById("cloudbtn").focus(); }
   document.getElementById("cloudbtn").addEventListener("click", function () { cloudShow(true); });
   document.getElementById("cloudclose").addEventListener("click", function () { cloudShow(false); });
   document.getElementById("cloudscrim").addEventListener("click", function (ev) { if (ev.target === this) cloudShow(false); });
   window.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !document.getElementById("cloudscrim").hidden) cloudShow(false); });
-  roomLoad(); setInterval(roomLoad, 8000);
+  roomLoad(); setInterval(roomLoad, 3000); document.addEventListener("visibilitychange", function () { if (!document.hidden) roomLoad(); });
   (function watch() { if (handle && handle.has_panicked()) fail(handle.panic_message()); else setTimeout(watch, 1000); })();
   bytes().then(function (b) {
     setPct(100, "starting the viewer");

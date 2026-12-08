@@ -537,7 +537,7 @@ aside .dc-card p { margin: 4px 0 0; font-family: var(--dc-font-body); font-size:
 <script src="../config.js"></script>
 <script>
 (function () {
-  var CFG = window.LVW || {}, session = new URLSearchParams(location.search).get("session") || CFG.session || "workshop", step = new URLSearchParams(location.search).get("step") || "all", rows = [];
+  var CFG = window.LVW || {}, session = new URLSearchParams(location.search).get("session") || CFG.session || "workshop", step = new URLSearchParams(location.search).get("step") || "all", rows = [], lastId = 0, busy = false, drawn = false;
   Array.prototype.forEach.call(document.querySelectorAll("[data-step]"), function (x) { x.setAttribute("aria-selected", x.dataset.step === step ? "true" : "false"); });
   var STOP = "a an and are as at be been but by can did do does for from had has have how i if in into is it its just like me more most my no not of on one or our so some than that the their them then there these they this to too was we were what when where which who why will with would you your very about also all any only over under up out off each both between after before while cow cows animal animals".split(" ");
   function words(list) {
@@ -554,13 +554,14 @@ aside .dc-card p { margin: 4px 0 0; font-family: var(--dc-font-body); font-size:
   }
   function load() {
     if (!CFG.url || !CFG.key) { document.getElementById("count").textContent = "not set up"; return; }
-    fetch(CFG.url + "/rest/v1/notes?select=recording,prompt,note&session=eq." + encodeURIComponent(session) + "&order=id.desc&limit=2000", { headers: { apikey: CFG.key, Authorization: "Bearer " + CFG.key } })
-      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); }).then(function (j) { rows = j; draw(); })
-      .catch(function (e) { document.getElementById("count").textContent = "could not load"; console.error("Notes not loaded: " + e); });
+    if (busy) return; busy = true;   // only notes newer than the last one seen are fetched
+    fetch(CFG.url + "/rest/v1/notes?select=id,recording,prompt,note&session=eq." + encodeURIComponent(session) + "&id=gt." + lastId + "&order=id.asc&limit=2000", { headers: { apikey: CFG.key, Authorization: "Bearer " + CFG.key } })
+      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); }).then(function (j) { busy = false; if (!j.length && drawn) return; j.forEach(function (x) { rows.unshift(x); lastId = x.id; }); drawn = true; draw(); })
+      .catch(function (e) { busy = false; document.getElementById("count").textContent = "could not load"; console.error("Notes not loaded: " + e); });
   }
   Array.prototype.forEach.call(document.querySelectorAll("[data-step]"), function (b) { b.addEventListener("click", function () { step = b.dataset.step; Array.prototype.forEach.call(document.querySelectorAll("[data-step]"), function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); }); draw(); }); });
   document.getElementById("theme").addEventListener("click", function () { var r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; r.dataset.theme = dark ? "light" : "dark"; try { localStorage.setItem("dc-theme", r.dataset.theme); } catch (e) {} });
-  load(); setInterval(load, 5000);
+  load(); setInterval(load, 3000); document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
 })();
 </script>
 </body>
