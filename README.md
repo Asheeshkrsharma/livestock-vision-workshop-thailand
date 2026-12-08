@@ -8,7 +8,7 @@ Site: https://asheeshkrsharma.github.io/livestock-vision-workshop-thailand/
 |---|---|
 | `index.html` | Landing page with links to both tools |
 | `viewer/offline.html` | The same viewer as one self-contained file (24 MB), test recording included, for offline use |
-| `viewer/index.html` | Recordings viewer (loads the Rerun 0.45.0 engine from app.rerun.io): opens the workshop recordings in `viewer/recordings/` |
+| `viewer/index.html` | Recordings viewer (loads the Rerun 0.45.0 engine from app.rerun.io, or from the copy in `viewer/engine/` if that host cannot be reached): opens the workshop recordings in `viewer/recordings/` |
 | `cloud/index.html` | Word cloud of the notes participants send from the viewer's checklist |
 | `summary/index.html` | The room's answers to the four closing questions, for the last slide |
 | `config.js` | Address and publishable key of the notes database |
