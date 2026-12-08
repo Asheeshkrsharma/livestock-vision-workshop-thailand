@@ -587,9 +587,20 @@ main.focus .q.on .words { font-size: 1.5em; }
       .catch(function (e) { document.getElementById("count").textContent = "could not load"; console.error("Notes not loaded: " + e); });
   }
   document.getElementById("theme").addEventListener("click", function () { var r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; r.dataset.theme = dark ? "light" : "dark"; try { localStorage.setItem("dc-theme", r.dataset.theme); } catch (e) {} });
-  // summary.json, written on request from all the notes: {session, questions: [four short paragraphs]}
-  function loadBrief() { fetch("summary.json?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.session !== session) j = null; if (JSON.stringify(j) !== JSON.stringify(brief)) { brief = j; draw(); } }).catch(function () {}); }
-  draw(); load(); loadBrief(); setInterval(load, 5000); setInterval(loadBrief, 20000);
+  // The written summary. First choice: rows in the notes table under session "<session>-summary", recording "summary",
+  // prompt "q1 <batch>" to "q4 <batch>", one sentence per row; the newest batch wins. Otherwise summary.json beside this page.
+  var fromFile = null, fromDb = null;
+  function setBrief() { var j = fromDb || fromFile; if (JSON.stringify(j) !== JSON.stringify(brief)) { brief = j; draw(); } }
+  function loadBrief() {
+    if (CFG.url && CFG.key) fetch(CFG.url + "/rest/v1/notes?select=prompt,note&recording=eq.summary&session=eq." + encodeURIComponent(session + "-summary") + "&order=id.desc&limit=200", { headers: { apikey: CFG.key, Authorization: "Bearer " + CFG.key } })
+      .then(function (r) { return r.ok ? r.json() : []; }).then(function (j) {
+        fromDb = null;
+        if (j.length) { var batch = (j[0].prompt || "").split(" ")[1], q = ["", "", "", ""]; j.reverse().forEach(function (r) { var p = (r.prompt || "").split(" "), k = +p[0].slice(1) - 1; if (p[1] === batch && k >= 0 && k < 4) q[k] += (q[k] ? " " : "") + r.note; }); fromDb = { questions: q }; }
+        setBrief();
+      }).catch(function () {});
+  }
+  fetch("summary.json?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { fromFile = j && j.session === session ? j : null; setBrief(); }).catch(function () {});
+  draw(); load(); loadBrief(); setInterval(load, 5000); setInterval(loadBrief, 5000);
 })();
 </script>
 </body>
